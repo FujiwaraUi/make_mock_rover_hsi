@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+venv/
+
+# エディタ・OS
+*~
+*.swp
+.vscode/
+.idea/
+.DS_Store
+
+# 秘密情報
+.env
+.env.*
+*.pem
+*.key
+
+# Claude Code の個人設定
+.claude/settings.local.json
+
+# 学習済みモデル・配列（再生成できる）
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+*.h5
+*.hdf5
+
+# 生データ
+*.mat
+*.hdr
+*.dat
+*.zip
+*.tar.gz
+
+# 実験ごとの画像（summary/ の図は残す）
+experiments/*/runs/**/*.png
+
+# 退避したファイル
+_archive/
+
+# 一時ファイル
+tmp/
+*.tmp
+_ai/

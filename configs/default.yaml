@@ -1,0 +1,86 @@
+# 模擬ローバー HSI + LiDAR の設定。「仮定」と書いた値は根拠となる実測がない。
+name: default
+
+input_mat: /home/fy/MyFile/HSI_Data/MUUFL_Gulfport/extracted/MUUFLGulfport-144fb301b2194ce7ee139aa97e60f592f3c3612b/MUUFLGulfportSceneLabels/muufl_gulfport_campus_1_hsi_220_label.mat
+output_root: /home/fy/MyFile/HSI_Data/mock_rover
+
+# 行・列は campus 1 の画素番号(0 始まり)。方位角は北 0°、東 90°。sc.png からの目測。
+stations:
+  A: {row: 150, col: 25, azimuth_deg: 68}
+  B: {row: 135, col: 113, azimuth_deg: 10}
+  C: {row: 200, col: 156, azimuth_deg: 60}
+
+hsi:                          # すべて仮定
+  height_m: 1.5               # その地点の地面からの高さ
+  swing_half_range_deg: 30    # 中心の方位角からの首振り
+  n_lines: 300
+  n_pixels: 200               # 1 ラインの縦方向の画素数
+  fov_deg: 40                 # 縦方向の視野。画素は等しい角度の間隔で並ぶ
+  center_elevation_deg: -10
+
+lidar:                        # すべて仮定
+  offset_m: [0.0, 0.2, 0.0]   # HSI カメラからのずれ [前, 左, 上]
+  margin_deg: 3               # HSI の視野より四方に広げる角度
+  n_rays: 200000              # 発射する数(目安)。戻ってくる点はこれより少ない
+  max_range_m: 60
+
+# 追加の物体(大きさ・配置は仮定)。位置は地点から見た距離と、中心の方位角からの角度(右が正)。
+# yaw_deg は箱の size_m の 1 番目の辺が向く方位角。material は campus 1 のクラス番号。
+objects_enabled: true
+objects:
+  # A: 周りは道路
+  - {station: A, shape: box,    distance_m: 6.0,  bearing_deg: -12, size_m: [0.6, 0.9, 0.8], yaw_deg: 95,  material: 1}
+  - {station: A, shape: sphere, distance_m: 8.0,  bearing_deg: 8,   radius_m: 0.5, material: 10}
+  - {station: A, shape: box,    distance_m: 11.0, bearing_deg: -18, size_m: [1.5, 0.5, 1.2], yaw_deg: 20,  material: 11}
+  - {station: A, shape: box,    distance_m: 13.0, bearing_deg: 11,  size_m: [1.0, 1.0, 1.5], yaw_deg: 50,  material: 4}
+  # B: 周りは芝と歩道
+  - {station: B, shape: box,    distance_m: 7.0,  bearing_deg: -10, size_m: [0.8, 0.5, 0.7], yaw_deg: 40,  material: 8}
+  - {station: B, shape: sphere, distance_m: 9.0,  bearing_deg: 6,   radius_m: 0.6, material: 11}
+  - {station: B, shape: box,    distance_m: 12.0, bearing_deg: -15, size_m: [1.2, 0.6, 1.4], yaw_deg: 80,  material: 10}
+  # C: 周りは道路
+  - {station: C, shape: box,    distance_m: 5.5,  bearing_deg: 10,  size_m: [0.5, 0.5, 0.5], yaw_deg: 25,  material: 10}
+  - {station: C, shape: sphere, distance_m: 7.5,  bearing_deg: -9,  radius_m: 0.4, material: 1}
+  - {station: C, shape: box,    distance_m: 10.0, bearing_deg: 14,  size_m: [1.4, 0.4, 1.0], yaw_deg: 130, material: 11}
+  - {station: C, shape: box,    distance_m: 14.0, bearing_deg: -11, size_m: [0.9, 1.3, 1.3], yaw_deg: 75,  material: 4}
+
+registration:                 # 隠れた点の判定(すべて仮定)
+  neighbor_radius_spacings: 2.0  # 比べる範囲。LiDAR の点の間隔の何倍か
+  max_neighbors: 24
+  min_gap_m: 0.1              # これより手前なら別の面とみなす
+  min_inverse_gap: 0.003      # 遠方用。差 > この値 x 距離^2。約 範囲の角度 0.0043 rad / 高さ 1.5 m
+
+errors:                       # 段階 4。大きさはすべて仮定
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7]
+  line_period_s: 0.05         # 1 ラインの撮影時間。首振りの速さは 0.2° / 0.05 s = 4°/s
+  edge_pixels: 2              # 追加した物体の輪郭からこの画素数以内を「縁の近く」とする
+  distance_bins_m: [0, 5, 10, 20, 40, 60]
+  # 1 つずつ加える誤差。ずれは大きさを固定して符号か向きを乱数で決め、ばらつき(sigma)は正規分布
+  levels:
+    platform_azimuth_deg: [0.1, 0.2, 0.5, 1.0, 2.0]      # 台座の方位。HSI と LiDAR が一緒にずれる
+    platform_elevation_deg: [0.1, 0.2, 0.5, 1.0, 2.0]    # 台座の仰角。同上
+    platform_position_m: [0.05, 0.1, 0.2, 0.5, 1.0]      # 地点の水平位置。同上
+    mount_azimuth_deg: [0.05, 0.1, 0.2, 0.5, 1.0]        # HSI と LiDAR の間の方位
+    mount_elevation_deg: [0.05, 0.1, 0.2, 0.5, 1.0]      # HSI と LiDAR の間の仰角
+    mount_position_m: [0.01, 0.02, 0.05, 0.1, 0.2]       # HSI と LiDAR の間の位置
+    swing_sigma_deg: [0.05, 0.1, 0.2, 0.5, 1.0]          # ラインごとに独立な首振り角の誤差
+    time_offset_s: [0.0125, 0.025, 0.05, 0.125, 0.25]    # 首振り角の記録と撮影の時刻のずれ
+    range_sigma_m: [0.01, 0.02, 0.05, 0.1, 0.2]          # LiDAR の距離のノイズ
+  # 組み合わせ: 下の値を標準偏差とし、scales 倍した正規分布から全部を同時に引く
+  combined:
+    scales: [0.5, 1.0, 2.0, 4.0]
+    sigma:
+      platform_azimuth_deg: 0.5
+      platform_elevation_deg: 0.2
+      platform_position_m: 0.1
+      mount_azimuth_deg: 0.05
+      mount_elevation_deg: 0.05
+      mount_position_m: 0.01
+      swing_sigma_deg: 0.02
+      time_offset_s: 0.005
+      range_sigma_m: 0.02
+
+tolerance:                    # 「許せる」とみなす基準(仮定)。用途に合わせて変える
+  pixel_p95: 1.0              # 点の 95% で画素のずれが 1 画素以内
+  map_p95_m: 0.5              # 点の 95% で世界座標のずれが 0.5 m 以内(campus 1 の半画素)
+  edge_material_increase: 0.05  # 物体の縁で、物質を取り違える割合が誤差なしより 5 ポイント増えるまで
+  lost: 0.05                  # 見えている点のうち、画素を割り当てられず失う割合が 5% まで
